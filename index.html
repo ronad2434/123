@@ -61,6 +61,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .diff button{min-height:64px;font-size:15px;line-height:1.25}
 .syn{display:flex;gap:5px;flex-wrap:wrap;padding:0 2px 8px}.syn button{min-height:30px;padding:2px 9px;font-size:12px;background:#0b3a25;border:1px solid #ffffff22;color:var(--dim)}.syn button.on{background:var(--gold);color:#222;border-color:var(--gold);font-weight:700}.syn button.half{border-color:var(--gold);color:var(--ink)}
 .fcard{position:absolute;left:10px;right:10px;bottom:10px;background:#0b2a1bee;border:2px solid var(--gold);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4}.fcard b{font-family:'Do Hyeon';font-size:18px;color:var(--gold);font-weight:400}.fcard .row button{min-height:34px;font-size:13px}
+.syninfo{background:#0b2a1b;border:1px solid var(--gold);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:13px;line-height:1.5}.syninfo b{color:var(--gold)}.syninfo .on{color:var(--ink);font-weight:700}.syninfo .off{color:#8aa394}
 .log{font-size:12px;color:var(--dim);max-height:64px;overflow:auto;margin-top:6px}
 .hide{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -74,6 +75,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </div>
   <div class="sub"><span id="tLevel">매대 Lv1 · 필드 0/4</span><span id="tPower">내 세기 0 · 적 강도 0</span></div>
   <div class="syn" id="syn"></div>
+  <div class="syninfo hide" id="synInfo"></div>
   <div class="board"><canvas id="cv"></canvas><div class="banner" id="banner"></div><div class="fcard hide" id="fcard"><div id="fInfo"></div><div class="row"><button id="fSell" style="background:#8a2f2a">판매</button><button id="fBack">벤치로</button><button id="fClose" style="flex:.5">닫기</button></div></div></div>
 
   <div class="panel" id="pokerP">
@@ -117,9 +119,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 const RANKS=['7','8','9','10','J','Q','K','A'], SUITS=['♠','♥','♦','♣'];
 const HANDS=[ // 순서 = 보상 순서
  {n:'노페어',g:1,s:1},{n:'원페어',g:2,s:1.25},{n:'투페어',g:3,s:1.5},{n:'트리플',g:4,s:1.75},
- {n:'풀하우스',g:5,s:2},{n:'레드플러시',g:6,s:2.25},{n:'포카드',g:7,s:2.5},{n:'스트레이트',g:8,s:2.75},{n:'플러시',g:9,s:3},
- {n:'백스트레이트',g:11,s:3.25},{n:'마운틴',g:13,h:'r3'},{n:'파이브카드',g:17,h:'c3'},
- {n:'스트레이트플러시',g:21,h:'r3s2'},{n:'로얄스트레이트플러시',g:31,h:'c3s2'}];
+ {n:'풀하우스',g:5,s:2},{n:'포카드',g:6,s:2.25},{n:'스트레이트',g:7,s:2.5},{n:'플러시',g:8,s:2.75},{n:'레드플러시',g:9,s:3},
+ {n:'백스트레이트',g:10,s:3.25},{n:'마운틴',g:12,h:'r3'},{n:'파이브카드',g:16,h:'c3'},
+ {n:'스트레이트플러시',g:20,h:'r3s2'},{n:'로얄스트레이트플러시',g:30,h:'c3s2'}];
 const HI={};HANDS.forEach((h,i)=>HI[h.n]=i);
 const ROLE={
  sniper:{k:'저격',range:3.6,int:1.2},splash:{k:'폭발',range:2.3,int:1.5},rapid:{k:'연사',range:1.9,int:.5},
@@ -147,7 +149,7 @@ const SYN=[ // 단계 = 판 위 서로 다른 영웅들의 별 합계 (같은 �
  {k:'chain',n:'번개',lv:[2,4,7,10],d:['번개 튕김 +1','+2','+3','+4, 튕김 피해 +20%']},
  {k:'support',n:'지원',lv:[2,4,7],d:['버프 범위 +1칸','범위 +1칸, 버프 +10%p','판 전체, 버프 +20%p']},
  {k:'guard',n:'수문장',lv:[2,4,7,10],d:['꼭짓점 칸 유닛 추가 피해 +15%','+30%','+50%','+75%']},
- {k:'clock',n:'시계공',lv:[2,4,7,10],d:['일찍 끝내면 남은 10초당 1골드 (최대 3)','10초당 1골드 (최대 4), 시작 5초간 공격속도 +50%','10초당 2골드 (최대 5), 시작 8초간 +60%','10초당 2골드 (최대 6), 시작 10초간 +100%']},
+ {k:'clock',n:'시계공',lv:[2,4,7,10],d:['제한 시간 절반 이상 남기고 깨면 1골드','최대 2골드, 라운드 시작 3초간 공격속도 +30%','최대 2골드, 시작 5초간 +40%','최대 3골드, 시작 8초간 +60%']},
  {k:'hunt',n:'사냥꾼',lv:[2,4,7,10],d:['적이 한 바퀴 돌 때마다 추가 피해 +5% (4바퀴까지)','+10%','+15%','+25%']},
  {k:'rev',n:'역류단',lv:[2,4,7,10],d:['15초마다 적 방향 반전, 반전 후 6초간 추가 피해 +20%','10초마다, +30%, 반전 때 0.5초 기절','8초마다, +45%, 0.5초 기절','6초마다, +60%, 1초 기절']},
  {k:'bers',n:'광전사',lv:[2,4,7,10],d:['잃은 목숨 1당 추가 피해 +1% (최대 15%)','+2.5% (최대 35%)','+4% (최대 55%)','+6% (최대 80%)']}];
@@ -182,7 +184,7 @@ const ITEM_DESC={'미니 복제기':'1~2코 영웅 하나를 골라 똑같은 1�
  '조커 카드':'다음 포커 패에 조커가 1장 들어와요. 조커는 가장 좋은 족보가 되는 카드로 쳐요','기절 폭탄':'모든 적을 2초 동안 기절시켜요','모래시계':'이번 라운드 제한 시간 +10초','약점 노출':'10초 동안 보스가 받는 피해 +20%'};
 
 // ===== 상태 =====
-let S=null, speed=1, sel=null, selItem=null, uid=1;
+let S=null, speed=1, sel=null, selItem=null, uid=1, synOpen=null;
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
 const pick=a=>a[rnd(a.length)];
@@ -235,7 +237,7 @@ function evalHand(cs){
     if(k==='3,4,5,6,7')st='마운틴'; else if(k==='0,1,2,3,7')st='백스트레이트'; else if(set[4]-set[0]===4)st='스트레이트'; }
   if(st&&fl) return st==='마운틴'?'로얄스트레이트플러시':'스트레이트플러시';
   if(v[0]===5)return'파이브카드'; if(v[0]===4)return'포카드'; if(v[0]===3&&v[1]===2)return'풀하우스';
-  if(fl)return'플러시'; if(st)return st; if(cs.every(c=>c.s===1||c.s===2))return'레드플러시'; if(v[0]===3)return'트리플'; if(v[0]===2&&v[1]===2)return'투페어'; if(v[0]===2)return'원페어'; return'노페어';
+  if(fl)return (cs[0].s===1||cs[0].s===2)?'레드플러시':'플러시'; if(st)return st; if(v[0]===3)return'트리플'; if(v[0]===2&&v[1]===2)return'투페어'; if(v[0]===2)return'원페어'; return'노페어';
 }
 function jokerAs(cs){ const j=cs.findIndex(c=>c.jk); if(j<0) return null; let best=null,bc=null;
   for(let r=0;r<8;r++)for(let s=0;s<4;s++){ const e=evalHand(cs.map((c,i)=>i===j?{r,s}:c)); if(!best||HI[e]>HI[best]){best=e;bc={r,s};} } return bc; }
@@ -260,7 +262,7 @@ function confirmPoker(){
   S.gold+=g; if(HI[hn]>HI[S.stats.best]) S.stats.best=hn;
   let msg=`${hn}! +${g}●`;
   if(h.s){ let pw=h.s; if(hn==='노페어'&&has(2))pw*=2; if(hn==='원페어'&&has(3))pw*=1.5;
-    addUnit(-1,1,pw,HI[hn]>=HI['레드플러시']?2:1); msg+=` · 병사(세기 ${pw})`; }
+    addUnit(-1,1,pw,HI[hn]>=HI['포카드']?2:1); msg+=` · 병사(세기 ${pw})`; }
   else { const star=h.h.includes('s2')?2:1, three=H.filter(x=>x.cost===3);
     if(h.h[0]==='r'){ const x=pick(three); addUnit(x.id,star); msg+=` · ${x.name} ${star}성`; }
     else { openChoose3(star); }
@@ -323,7 +325,7 @@ function endCombat(){
   if(dead){ if(has(34)&&!S.lastStand){S.lastStand=true;banner('최후의 저항!');log('최후의 저항으로 살아남음');} else return gameOver(); }
   if(lost){ S.lives-=lost; log(`${lost}마리 놓침 · 목숨 -${lost}`); if(S.lives<=0) return gameOver(); }
   let g=4+Math.floor(r/5)+(has(44)?4:0);
-  const ST=synTiers(); if(ST.clock&&S.timer>0){ const cb=Math.min([0,3,4,5,6][ST.clock],Math.floor(S.timer/10)*[0,1,1,2,2][ST.clock]); if(cb){g+=cb;log(`시계공 보너스 +${cb}●`);} }
+  const ST=synTiers(); if(ST.clock&&S.timer>=roundTime(r)/2){ const cb=Math.min([0,1,2,2,3][ST.clock],Math.floor(S.timer/10)); if(cb){g+=cb;log(`시계공 보너스 +${cb}●`);} }
   if(S.killedMini){ g+=has(41)?12:6; const it=pick(MINI_ITEMS); S.items.push(it); log(`미니보스 처치 · ${it} 획득`); }
   if(S.killedBoss){ const it=pick(BOSS_ITEMS); S.items.push(it); log(`보스 처치 · ${it} 획득`); }
   if(has(47)&&Math.random()<.1){ g+=40; log('잭팟! +40●'); }
@@ -430,7 +432,7 @@ function step(dt){
   const F=field(); const pos=u=>{const[a,b]=u.cell.split(',').map(Number);return{x:a+.5,y:b+.5};};
   for(const u of F){
     const role=u.hero<0?'soldier':H[u.hero].role, h=u.hero<0?null:H[u.hero], sp=h?h.sp:{}, R0=ROLE[role], p=pos(u);
-    let as=1; if(has(19))as+=.1; if(S.buffs.fastT>0)as+=.3; if(has(37)&&isBoss(S.round))as+=.5; if(role==='rapid')as+=[0,.15,.3,.45,.7][T.rapid]; if(T.clock>=2&&S.spawnT<[0,0,5,8,10][T.clock])as+=[0,0,.5,.6,1][T.clock];
+    let as=1; if(has(19))as+=.1; if(S.buffs.fastT>0)as+=.3; if(has(37)&&isBoss(S.round))as+=.5; if(role==='rapid')as+=[0,.15,.3,.45,.7][T.rapid]; if(T.clock>=2&&S.spawnT<[0,0,3,5,8][T.clock])as+=[0,0,.3,.4,.6][T.clock];
     let aura=0; for(const o of F){ if(o===u||o.hero<0||H[o.hero].role!=='support') continue; if(T.support>=3||dist(pos(o),p)<=1.6+(T.support?1:0)) aura=Math.max(aura,(H[o.hero].sp.buff||.15)+[0,0,.1,.2][T.support]); } as+=aura;
     u.cd-=dt*as; if(u.cd>0) continue;
     const range=R0.range+(sp.range||0)+(has(20)?1:0);
@@ -521,7 +523,10 @@ function renderAll(){
   const sc=synCounts(), st=synTiers();
   const list=SYN.filter(x=>sc[x.k]).sort((a,b)=>st[b.k]-st[a.k]||sc[b.k]-sc[a.k]);
   $('syn').innerHTML=list.length?list.map(x=>`<button data-sy="${x.k}" class="${st[x.k]?'on':''}">${x.n} ${st[x.k]>=x.lv.length?sc[x.k]+' 최대':sc[x.k]+'/'+x.lv[st[x.k]]}</button>`).join(''):'<span class="info" style="margin:0">판에 영웅을 놓으면 시너지가 보여요</span>';
-  $('syn').querySelectorAll('[data-sy]').forEach(b=>b.onclick=()=>{ const x=SYN.find(y=>y.k===b.dataset.sy); $('info').innerHTML=`<b>${x.n}</b> (별 ${sc[x.k]}개) · ${x.lv.map((v,i)=>`${v}: ${x.d[i]}`).join(' / ')}`; });
+  $('syn').querySelectorAll('[data-sy]').forEach(b=>b.onclick=()=>{ synOpen=synOpen===b.dataset.sy?null:b.dataset.sy; renderAll(); });
+  const so=SYN.find(y=>y.k===synOpen);
+  $('synInfo').classList.toggle('hide',!so||!sc[so.k]);
+  if(so&&sc[so.k]) $('synInfo').innerHTML=`<b>${so.n}</b> · 지금 별 ${sc[so.k]}개<br>${so.lv.map((v,i)=>`<span class="${st[so.k]>i?'on':'off'}">${st[so.k]>i?'✓':'·'} ${v}: ${so.d[i]}</span>`).join('<br>')}`;
   renderPoker();
   $('shopLv').textContent=`Lv${S.L} 확률 ${ODDS[S.L].map((v,i)=>v?`${i+1}코 ${v}%`:'').filter(Boolean).join(' · ')}`;
   $('shop').innerHTML=S.shop.map((id,i)=>{ if(id==null) return `<button class="sh" disabled>-</button>`; const h=H[id];
@@ -566,7 +571,7 @@ function openModal(h){ $('mbox').innerHTML=h; $('modal').classList.remove('hide'
 function closeModal(){ $('modal').classList.add('hide'); }
 function restartHTML(){ return `<div class="diff">${Object.entries(DIFF).map(([k,d])=>`<button data-d="${k}">${d.n}<br><small>목숨 ${d.lives} · 적 체력 ${d.m}배</small></button>`).join('')}</div>`; }
 function bindRestart(){ $('mbox').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>newGame(b.dataset.d)); }
-openModal(`<h2>포커 디펜스<br>실험판</h2><p>매 라운드 포커 패 5장을 받아요. 카드마다 한 번씩 바꿀 수 있고, 족보에 따라 골드와 병사, 높은 족보는 3코 영웅을 줘요. 5장이 전부 빨간 카드(♥♦)면 레드플러시예요.</p><p>매대에서 영웅을 사서 판 안쪽 칸에 놓으세요. 같은 영웅 3개면 자동으로 다음 성급이 돼요. 시간 안에 적을 다 못 잡으면 남은 수만큼 목숨이 깎이고, 보스(10·20·30·40·45라)를 놓치면 바로 끝나요.</p><p>실험용이라 난이도는 다 열려 있어요. 루나틱은 시작 옵션(골드 +6)을 다 연 상태로 시작해요. 시너지는 판 위 영웅들의 별 개수로 세요(같은 영웅은 가장 높은 별 하나만). 시너지·증강의 추가 피해는 모두 더해지고 최대 +150%예요. 필드 칸 제한은 없어요(안쪽 25칸).</p>${restartHTML()}`);
+openModal(`<h2>포커 디펜스<br>실험판</h2><p>매 라운드 포커 패 5장을 받아요. 카드마다 한 번씩 바꿀 수 있고, 족보에 따라 골드와 병사, 높은 족보는 3코 영웅을 줘요. 하트나 다이아만으로 만든 플러시는 레드플러시로 한 단계 높게 쳐요.</p><p>매대에서 영웅을 사서 판 안쪽 칸에 놓으세요. 같은 영웅 3개면 자동으로 다음 성급이 돼요. 시간 안에 적을 다 못 잡으면 남은 수만큼 목숨이 깎이고, 보스(10·20·30·40·45라)를 놓치면 바로 끝나요.</p><p>실험용이라 난이도는 다 열려 있어요. 루나틱은 시작 옵션(골드 +6)을 다 연 상태로 시작해요. 시너지는 판 위 영웅들의 별 개수로 세요(같은 영웅은 가장 높은 별 하나만). 시너지·증강의 추가 피해는 모두 더해지고 최대 +150%예요. 필드 칸 제한은 없어요(안쪽 25칸).</p>${restartHTML()}`);
 bindRestart();
 
 let last=performance.now(), uiT=0;
