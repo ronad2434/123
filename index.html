@@ -158,7 +158,7 @@ const ODDS={1:[100,0,0,0,0],2:[70,30,0,0,0],3:[45,35,20,0,0],4:[30,35,25,10,0],5
 const LVL_COST=[0,10,20,36,56,80];
 const R=[3.0, 3.8, 5.4, 7.1, 8.9, 10.0, 10.7, 11.8, 13.6, 16.2, 19.0, 22.1, 25.4, 29.0, 32.6, 36.5, 40.5, 43.9, 47.2, 49.6, 57.0, 64.1, 73.1, 81.9, 91.3, 101.0, 113.1, 128.7, 144.5, 159.2, 168.9, 179.8, 192.1, 212.2, 233.8, 255.9, 278.2, 303.0, 329.3, 349.9, 374.9, 402.3, 431.0, 451.1, 468.2];
 let HPK=1.25, HPKB=1.0;
-const DIFF={easy:{n:'쉬움',m:.4,lives:30},normal:{n:'보통',m:.9,lives:20},hard:{n:'어려움',m:1.1,lives:15},luna:{n:'루나틱',m:1.35,lives:10}};
+const DIFF={easy:{n:'쉬움',m:.4,lives:30},normal:{n:'보통',m:1.5,lives:20},hard:{n:'어려움',m:1.75,lives:15},luna:{n:'루나틱',m:2.1,lives:10}};
 const COLORS={1:'#9aa0a6',2:'#34a853',3:'#4f8ef7',4:'#b26df7',5:'#f9ab00',0:'#a1887f'};
 // 증강 (시트 번호 유지, 구현된 것만)
 const AUGS=[
@@ -316,6 +316,7 @@ function startCombat(){
 function endCombat(){
   const r=S.round; let lost=0, dead=false;
   S.lastClear={t:S.spawnT,limit:roundTime(r),done:!S.enemies.length&&!S.spawnQ.length};
+  (S.clears=S.clears||{})[r]=S.lastClear.done?Math.round(S.spawnT):null;
   for(const e of S.enemies){ if(e.type==='boss') dead=true; else lost++; }
   lost+=S.spawnQ.length;
   S.enemies=[]; S.spawnQ=[];
@@ -332,10 +333,12 @@ function endCombat(){
   if(S.killedBoss&&[10,20,30].includes(r)) return openAugment(r);
   startPrep();
 }
+function clearLog(){ const c=S.clears||{}; const rows=[5,10,15,20,25,30,35,40,45].filter(r=>r in c).map(r=>`${r}라 ${c[r]==null?'실패':c[r]+'초'}/${roundTime(r)}`);
+  return rows.length?`<p style="font-size:13px">처치 시간: ${rows.join(' · ')}</p>`:''; }
 function gameOver(){ S.over=true; S.phase='over'; renderAll();
-  openModal(`<h2>패배</h2><p>${DIFF[S.diff].n} · <b>${S.round}라운드</b>에서 끝났어요</p><p>최고 족보: ${S.stats.best} · 매대 Lv${S.L}</p>${restartHTML()}`); bindRestart(); }
+  openModal(`<h2>패배</h2><p>${DIFF[S.diff].n} · <b>${S.round}라운드</b>에서 끝났어요</p><p>최고 족보: ${S.stats.best} · 매대 Lv${S.L}</p>${clearLog()}${restartHTML()}`); bindRestart(); }
 function victory(){ S.over=true; S.phase='over'; renderAll();
-  openModal(`<h2>클리어!</h2><p>${DIFF[S.diff].n} 45라운드를 깼어요. 목숨 ${S.lives} 남음</p><p>최고 족보: ${S.stats.best}</p>${restartHTML()}`); bindRestart(); }
+  openModal(`<h2>클리어!</h2><p>${DIFF[S.diff].n} 45라운드를 깼어요. 목숨 ${S.lives} 남음</p><p>최고 족보: ${S.stats.best}</p>${clearLog()}${restartHTML()}`); bindRestart(); }
 
 // ===== 증강 =====
 function augOptions(r){
